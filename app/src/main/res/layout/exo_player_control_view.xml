@@ -17,7 +17,22 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        tools:title="Star Wars: A New Hope" />
+        tools:title="Star Wars: A New Hope">
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/content_tag_button"
+            android:layout_width="@dimen/exo_bottom_controls_size"
+            android:layout_height="@dimen/exo_bottom_controls_size"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="@dimen/exo_bottom_controls_margin"
+            android:background="@drawable/ripple_background_circular"
+            android:contentDescription="@string/content_tags_tag_button"
+            android:padding="@dimen/exo_bottom_controls_padding"
+            android:src="@drawable/ic_label_white_24dp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </androidx.appcompat.widget.Toolbar>
 
     <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/previous_button"

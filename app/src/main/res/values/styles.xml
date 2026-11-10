@@ -23,4 +23,7 @@
     <style name="ThemeOverlay.App.BackButton" parent="">
         <item name="colorControlNormal">?android:textColorPrimary</item>
     </style>
+
+    <!-- Content Tags sheet: Material components need a Material theme; the app theme is AppCompat. -->
+    <style name="ContentTagsSheetTheme" parent="Theme.Material3.Dark.BottomSheetDialog" />
 </resources>

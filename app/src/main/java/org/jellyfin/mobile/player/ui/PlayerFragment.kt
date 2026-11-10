@@ -33,12 +33,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jellyfin.mobile.R
 import org.jellyfin.mobile.app.AppPreferences
+import org.jellyfin.mobile.contenttags.ContentTagsApi
+import org.jellyfin.mobile.contenttags.ContentTagsSheet
 import org.jellyfin.mobile.databinding.ExoPlayerControlViewBinding
 import org.jellyfin.mobile.databinding.FragmentPlayerBinding
 import org.jellyfin.mobile.player.PlayerException
 import org.jellyfin.mobile.player.PlayerViewModel
 import org.jellyfin.mobile.player.interaction.PlayOptions
 import org.jellyfin.mobile.player.interaction.PlayerWebPreferences
+import org.jellyfin.mobile.player.source.RemoteJellyfinMediaSource
 import org.jellyfin.mobile.player.ui.playermenuhelper.PlayerMenuHelper
 import org.jellyfin.mobile.utils.AndroidVersion
 import org.jellyfin.mobile.utils.BackPressInterceptor
@@ -63,6 +66,7 @@ import androidx.media3.ui.R as Media3R
 class PlayerFragment : Fragment(), BackPressInterceptor {
     private val appPreferences: AppPreferences by inject()
     private val assHandler: AssHandler by inject()
+    private val contentTagsApi: ContentTagsApi by inject()
     private val viewModel: PlayerViewModel by viewModels()
     private var _playerBinding: FragmentPlayerBinding? = null
     private val playerBinding: FragmentPlayerBinding get() = _playerBinding!!
@@ -363,6 +367,25 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
 
     fun onSkipToNext() {
         viewModel.skipToNext()
+    }
+
+    /**
+     * Pauses playback and opens the Content Tags sheet for the current position.
+     * Playback stays paused after the sheet closes.
+     */
+    fun onTagMoment() {
+        val mediaSource = viewModel.mediaSourceOrNull as? RemoteJellyfinMediaSource ?: return
+        val positionMs = viewModel.playerOrNull?.currentPosition ?: return
+        viewModel.pause()
+        suppressControllerAutoHide(true)
+        ContentTagsSheet(
+            context = requireContext(),
+            scope = viewLifecycleOwner.lifecycleScope,
+            api = contentTagsApi,
+            itemId = mediaSource.itemId,
+            positionMs = positionMs,
+            onDismissed = { suppressControllerAutoHide(false) },
+        ).show()
     }
 
     fun onSkipMediaSegment(mediaSegmentDto: MediaSegmentDto?) {

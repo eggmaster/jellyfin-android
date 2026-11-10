@@ -180,4 +180,13 @@
     <string name="download_location_not_set_description">To download media, please select a folder where the files should be stored.</string>
     <string name="download_location_inaccessible">Download location inaccessible</string>
     <string name="download_location_inaccessible_description">The selected download location is no longer accessible. Please select a different folder to resume downloads.</string>
+    <string name="content_tags_tag_button">Tag this moment</string>
+    <string name="content_tags_sheet_title">Tag this moment · %1$s</string>
+    <string name="content_tags_new_tag_hint">New tag (letters, digits, _)</string>
+    <string name="content_tags_your_tags">Your tags</string>
+    <string name="content_tags_save">Save</string>
+    <string name="content_tags_cancel">Cancel</string>
+    <string name="content_tags_save_failed">Couldn\'t save tag</string>
+    <string name="content_tags_load_failed">Couldn\'t load your tags</string>
+    <string name="content_tags_unavailable">Content Tags isn\'t available on this server</string>
 </resources>

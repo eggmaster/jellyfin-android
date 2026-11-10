@@ -56,6 +56,7 @@ class PlayerMenus(
     private val qualityButton: View by playerControlsBinding::qualityButton
     private val decoderButton: View by playerControlsBinding::decoderButton
     private val infoButton: View by playerControlsBinding::infoButton
+    private val contentTagButton: View by playerControlsBinding::contentTagButton
     private val playbackInfo: TextView by playerBinding::playbackInfo
     private val audioStreamsMenu: PopupMenu = createAudioStreamsMenu()
     private val subtitlesMenu: PopupMenu = createSubtitlesMenu()
@@ -146,6 +147,9 @@ class PlayerMenus(
         infoButton.setOnClickListener {
             playbackInfo.isVisible = !playbackInfo.isVisible
         }
+        contentTagButton.setOnClickListener {
+            fragment.onTagMoment()
+        }
         playbackInfo.setOnClickListener {
             dismissPlaybackInfo()
         }
@@ -156,6 +160,9 @@ class PlayerMenus(
     fun onQueueItemChanged(mediaSource: JellyfinMediaSource, hasNext: Boolean) {
         // previousButton is always enabled and will rewind if at the start of the queue
         nextButton.isEnabled = hasNext
+
+        // Tagging needs the server, so it's only offered for streamed (not downloaded) items
+        contentTagButton.isVisible = mediaSource is RemoteJellyfinMediaSource
 
         trickplayHelper.onMediaSourceChanged(mediaSource)
 
