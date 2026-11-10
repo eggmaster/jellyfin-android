@@ -79,6 +79,7 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
     private val toolbar: Toolbar get() = playerControlsBinding.toolbar
     private val fullscreenSwitcher: ImageButton get() = playerControlsBinding.fullscreenSwitcher
     private var playerMenus: PlayerMenus? = null
+    private var contentTagsSheet: ContentTagsSheet? = null
 
     private lateinit var playerFullscreenHelper: PlayerFullscreenHelper
     lateinit var playerLockScreenHelper: PlayerLockScreenHelper
@@ -374,18 +375,25 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
      * Playback stays paused after the sheet closes.
      */
     fun onTagMoment() {
+        // Ignore repeat taps while the sheet is open
+        if (contentTagsSheet != null) return
         val mediaSource = viewModel.mediaSourceOrNull as? RemoteJellyfinMediaSource ?: return
-        val positionMs = viewModel.playerOrNull?.currentPosition ?: return
+        // Pause before reading the position, so re-tagging the same paused frame reports the same time
         viewModel.pause()
+        val positionMs = viewModel.playerOrNull?.currentPosition ?: return
         suppressControllerAutoHide(true)
-        ContentTagsSheet(
+        contentTagsSheet = ContentTagsSheet(
             context = requireContext(),
             scope = viewLifecycleOwner.lifecycleScope,
             api = contentTagsApi,
             itemId = mediaSource.itemId,
             positionMs = positionMs,
-            onDismissed = { suppressControllerAutoHide(false) },
-        ).show()
+            onDismissed = {
+                contentTagsSheet = null
+                // The sheet belongs to the activity and can outlive this fragment's views
+                if (_playerBinding != null) suppressControllerAutoHide(false)
+            },
+        ).also { it.show() }
     }
 
     fun onSkipMediaSegment(mediaSegmentDto: MediaSegmentDto?) {
@@ -456,6 +464,8 @@ class PlayerFragment : Fragment(), BackPressInterceptor {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // Close the Content Tags sheet with the player (e.g. playback stopped remotely)
+        contentTagsSheet?.dismiss()
         // Detach player from PlayerView
         playerView.player = null
 

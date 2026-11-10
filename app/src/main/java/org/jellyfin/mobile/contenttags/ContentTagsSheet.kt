@@ -55,6 +55,10 @@ class ContentTagsSheet(
         loadTags()
     }
 
+    fun dismiss() {
+        dialog.dismiss()
+    }
+
     private fun selectedTags(): List<String> =
         binding.tagChips.checkedChipIds.mapNotNull { id -> binding.tagChips.findViewById<Chip>(id)?.text?.toString() }
 
