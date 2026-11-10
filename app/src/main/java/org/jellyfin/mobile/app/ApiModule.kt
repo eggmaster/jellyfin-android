@@ -1,5 +1,6 @@
 package org.jellyfin.mobile.app
 
+import org.jellyfin.mobile.contenttags.ContentTagsApi
 import org.jellyfin.mobile.utils.Constants
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.createJellyfin
@@ -16,4 +17,7 @@ val apiModule = module {
         }
     }
     single { get<Jellyfin>().createApi() }
+
+    // Client for the Content Tags server plugin
+    single { ContentTagsApi(get()) }
 }
