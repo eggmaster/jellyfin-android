@@ -184,7 +184,10 @@
     <string name="content_tags_sheet_title">Tag this moment · %1$s</string>
     <string name="content_tags_new_tag_hint">New tag (letters, digits, _)</string>
     <string name="content_tags_your_tags">Your tags</string>
-    <string name="content_tags_save">Save</string>
+    <string name="content_tags_clear">Clear</string>
+    <string name="content_tags_update">Update %1$s</string>
+    <string name="content_tags_new">New at %1$s</string>
+    <string name="content_tags_current_moment">Current moment: %1$s (%2$s)</string>
     <string name="content_tags_cancel">Cancel</string>
     <string name="content_tags_save_failed">Couldn\'t save tag</string>
     <string name="content_tags_load_failed">Couldn\'t load your tags</string>

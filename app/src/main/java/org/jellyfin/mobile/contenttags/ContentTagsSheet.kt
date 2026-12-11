@@ -2,6 +2,7 @@ package org.jellyfin.mobile.contenttags
 
 import android.content.Context
 import android.view.LayoutInflater
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -19,8 +20,9 @@ import timber.log.Timber
 import java.util.UUID
 
 /**
- * Bottom sheet for tagging the paused moment: pick existing tags and/or type a new one, then save.
- * [onDismissed] runs once when the sheet closes, whether saved or cancelled.
+ * Bottom sheet for tagging the paused moment. It opens with the current moment's tags checked; the user can
+ * Clear them, Update that moment with the checked set, or make a New moment here. [onDismissed] runs once
+ * when the sheet closes, whether saved or cancelled.
  */
 class ContentTagsSheet(
     context: Context,
@@ -33,6 +35,11 @@ class ContentTagsSheet(
     private val dialog = BottomSheetDialog(context, R.style.ContentTagsSheetTheme)
     private val binding = ContentTagsSheetBinding.inflate(LayoutInflater.from(dialog.context))
     private val jobs = mutableListOf<Job>()
+    private val positionTicks = positionMs * TICKS_PER_MS
+    private var current: Moment? = null
+
+    // Once the user has checked, typed or cleared, a late current moment doesn't overwrite their choice.
+    private var userChanged = false
 
     init {
         dialog.setContentView(binding.root)
@@ -44,15 +51,27 @@ class ContentTagsSheet(
         }
 
         binding.title.text = dialog.context.getString(R.string.content_tags_sheet_title, formatPosition(positionMs))
+        binding.newButton.text = dialog.context.getString(R.string.content_tags_new, formatPosition(positionMs))
+        binding.updateButton.text = dialog.context.getString(R.string.content_tags_update, "")
         binding.newTagInput.filters = TagNames.inputFilters
-        binding.newTagInput.doAfterTextChanged { updateSaveButton() }
+        binding.newTagInput.doAfterTextChanged {
+            if (binding.newTagInput.hasFocus()) userChanged = true
+            refreshButtons()
+        }
         binding.cancelButton.setOnClickListener { dialog.dismiss() }
-        binding.saveButton.setOnClickListener { save() }
+        binding.clearButton.setOnClickListener {
+            userChanged = true
+            binding.tagChips.clearCheck()
+            binding.newTagInput.text?.clear()
+            refreshButtons()
+        }
+        binding.updateButton.setOnClickListener { submit(update = true) }
+        binding.newButton.setOnClickListener { submit(update = false) }
     }
 
     fun show() {
         dialog.show()
-        loadTags()
+        load()
     }
 
     fun dismiss() {
@@ -65,13 +84,17 @@ class ContentTagsSheet(
     private fun tagsToSend(): List<String> =
         tagsToSave(selectedTags(), binding.newTagInput.text?.toString().orEmpty())
 
-    private fun updateSaveButton() {
-        binding.saveButton.isEnabled = !binding.loading.isVisible && tagsToSend().isNotEmpty()
+    private fun refreshButtons() {
+        val hasInput = selectedTags().isNotEmpty() || !binding.newTagInput.text.isNullOrBlank()
+        val state = sheetButtons(hasInput, tagsToSend(), current, positionTicks, binding.loading.isVisible)
+        binding.clearButton.isEnabled = state.clear
+        binding.updateButton.isEnabled = state.update
+        binding.newButton.isEnabled = state.create
     }
 
     private fun setBusy(busy: Boolean) {
         binding.loading.isVisible = busy
-        updateSaveButton()
+        refreshButtons()
     }
 
     private fun showError(message: Int) {
@@ -79,7 +102,7 @@ class ContentTagsSheet(
         binding.error.isVisible = true
     }
 
-    private fun loadTags() {
+    private fun load() {
         setBusy(true)
         jobs += scope.launch {
             try {
@@ -90,10 +113,14 @@ class ContentTagsSheet(
                         id = android.view.View.generateViewId()
                         text = tag.name
                         isCheckable = true
-                        setOnCheckedChangeListener { _, _ -> updateSaveButton() }
+                        setOnCheckedChangeListener { view, _ ->
+                            if (view.isPressed) userChanged = true
+                            refreshButtons()
+                        }
                     }
                     binding.tagChips.addView(chip)
                 }
+                loadCurrent()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiClientException) {
@@ -105,14 +132,41 @@ class ContentTagsSheet(
         }
     }
 
-    private fun save() {
+    // A failure here only leaves the sheet add-only (no current moment, New still works).
+    private suspend fun loadCurrent() {
+        val moment = try {
+            api.getCurrentMoment(itemId, positionTicks)
+        } catch (e: ApiClientException) {
+            Timber.e(e, "Failed to load the current moment")
+            null
+        } ?: return
+        current = moment
+        if (!userChanged) {
+            binding.tagChips.children.filterIsInstance<Chip>().forEach { chip ->
+                chip.isChecked = chip.text.toString() in moment.tags
+            }
+        }
+        val time = formatPosition(moment.positionTicks / TICKS_PER_MS)
+        binding.currentMoment.text =
+            dialog.context.getString(R.string.content_tags_current_moment, time, moment.tags.joinToString(", "))
+        binding.currentMoment.isVisible = true
+        binding.updateButton.text = dialog.context.getString(R.string.content_tags_update, time)
+    }
+
+    private fun submit(update: Boolean) {
         val tags = tagsToSend()
-        if (tags.isEmpty()) return
+        val target = current
+        val state = sheetButtons(true, tags, target, positionTicks, binding.loading.isVisible)
+        if (!(if (update) state.update else state.create)) return
         binding.error.isVisible = false
         setBusy(true)
         jobs += scope.launch {
             try {
-                api.createMoment(itemId, positionMs * TICKS_PER_MS, tags)
+                if (update && target != null) {
+                    api.replaceTags(target.momentId, tags)
+                } else {
+                    api.createMoment(itemId, positionTicks, tags)
+                }
                 dialog.dismiss()
             } catch (e: CancellationException) {
                 throw e

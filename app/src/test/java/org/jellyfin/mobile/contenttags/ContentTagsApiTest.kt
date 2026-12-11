@@ -45,6 +45,50 @@ class ContentTagsApiTest : FunSpec({
         )
     }
 
+    test("getCurrentMoment asks by item and position and decodes the moment") {
+        val client = mockk<ApiClient>()
+        val path = slot<Map<String, Any?>>()
+        val query = slot<Map<String, Any?>>()
+        coEvery {
+            client.request(
+                HttpMethod.GET,
+                "/ContentTags/Items/{itemId}/Moments/Current",
+                capture(path),
+                capture(query),
+                null,
+            )
+        } returns RawResponse(MOMENT_JSON.toByteArray(), 200, emptyMap())
+
+        val moment = ContentTagsApi(client).getCurrentMoment(itemId, 450_000_000L)
+
+        path.captured shouldBe mapOf("itemId" to itemId)
+        query.captured shouldBe mapOf("positionTicks" to 450_000_000L)
+        moment?.momentId shouldBe 7
+    }
+
+    test("getCurrentMoment returns null on 204") {
+        val client = mockk<ApiClient>()
+        coEvery { client.request(HttpMethod.GET, any(), any(), any(), null) } returns
+            RawResponse(ByteArray(0), 204, emptyMap())
+
+        ContentTagsApi(client).getCurrentMoment(itemId, 0L) shouldBe null
+    }
+
+    test("replaceTags posts the tags to the moment and decodes it") {
+        val client = mockk<ApiClient>()
+        val path = slot<Map<String, Any?>>()
+        val body = slot<Any>()
+        coEvery {
+            client.request(HttpMethod.POST, "/ContentTags/Moments/{momentId}/Tags", capture(path), any(), capture(body))
+        } returns RawResponse(MOMENT_JSON.toByteArray(), 200, emptyMap())
+
+        val moment = ContentTagsApi(client).replaceTags(7L, listOf("b", "c"))
+
+        path.captured shouldBe mapOf("momentId" to 7L)
+        body.captured shouldBe ReplaceTagsRequest(tags = listOf("b", "c"))
+        moment.momentId shouldBe 7
+    }
+
     // Regression: the SDK reads the response body on whatever thread resumes the call; on the main
     // thread that crashed the app with NetworkOnMainThreadException.
     test("requests run on the IO dispatcher, not the caller's thread") {

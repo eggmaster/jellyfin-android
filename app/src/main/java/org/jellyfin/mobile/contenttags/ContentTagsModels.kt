@@ -28,3 +28,8 @@ data class CreateMomentRequest(
     @SerialName("PositionTicks") val positionTicks: Long,
     @SerialName("Tags") val tags: List<String>,
 )
+
+@Serializable
+data class ReplaceTagsRequest(
+    @SerialName("Tags") val tags: List<String>,
+)

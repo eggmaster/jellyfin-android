@@ -28,4 +28,46 @@ class ContentTagsSelectionTest : FunSpec({
         formatPosition(767_000) shouldBe "12:47"
         formatPosition(3_723_000) shouldBe "1:02:03"
     }
+
+    context("sheetButtons") {
+        val itemId = java.util.UUID.randomUUID()
+        fun at(ticks: Long) = Moment(
+            momentId = 1,
+            itemId = itemId,
+            itemName = "Rex",
+            positionTicks = ticks,
+            tags = listOf("a"),
+        )
+        val pos = 200_000_000L
+
+        test("nothing ticked or typed disables everything") {
+            sheetButtons(false, emptyList(), at(100_000_000L), pos, false) shouldBe SheetButtons(false, false, false)
+        }
+
+        test("no Update without a current moment") {
+            sheetButtons(true, listOf("a"), null, pos, false) shouldBe
+                SheetButtons(clear = true, update = false, create = true)
+        }
+
+        test("all enabled with a current moment 10 s back") {
+            sheetButtons(true, listOf("a"), at(pos - 100_000_000L), pos, false) shouldBe SheetButtons(true, true, true)
+        }
+
+        test("New is off within the same-moment window, inclusive") {
+            SAME_MOMENT_WINDOW_TICKS shouldBe 5_000_000L
+            sheetButtons(true, listOf("a"), at(pos - 5_000_000L), pos, false).create shouldBe false
+            sheetButtons(true, listOf("a"), at(pos + 5_000_000L), pos, false).create shouldBe false
+            sheetButtons(true, listOf("a"), at(pos - 5_000_001L), pos, false).create shouldBe true
+        }
+
+        test("busy turns Update and New off but not Clear") {
+            sheetButtons(true, listOf("a"), at(0L), pos, true) shouldBe
+                SheetButtons(clear = true, update = false, create = false)
+        }
+
+        test("typed text that isn't a valid tag still allows Clear only") {
+            sheetButtons(true, emptyList(), at(0L), pos, false) shouldBe
+                SheetButtons(clear = true, update = false, create = false)
+        }
+    }
 })

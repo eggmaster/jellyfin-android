@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.HttpMethod
 import org.jellyfin.sdk.api.client.extensions.get
 import org.jellyfin.sdk.api.client.extensions.post
 import java.util.UUID
@@ -32,5 +33,32 @@ class ContentTagsApi(
             "/ContentTags/Moments",
             requestBody = CreateMomentRequest(itemId = itemId, positionTicks = positionTicks, tags = tags),
         ).content
+    }
+
+    /** The caller's current moment in a video at a position, or null if there is none (204). */
+    suspend fun getCurrentMoment(itemId: UUID, positionTicks: Long): Moment? = withContext(ioDispatcher) {
+        val response = apiClient.request(
+            HttpMethod.GET,
+            "/ContentTags/Items/{itemId}/Moments/Current",
+            mapOf("itemId" to itemId),
+            mapOf("positionTicks" to positionTicks),
+            null,
+        )
+        if (response.status == HTTP_NO_CONTENT) null else response.createContent<Moment>()
+    }
+
+    /** Replaces a moment's tags with exactly this set. POST, because the SDK can't send PUT. */
+    suspend fun replaceTags(momentId: Long, tags: List<String>): Moment = withContext(ioDispatcher) {
+        apiClient.request(
+            HttpMethod.POST,
+            "/ContentTags/Moments/{momentId}/Tags",
+            mapOf("momentId" to momentId),
+            emptyMap(),
+            ReplaceTagsRequest(tags = tags),
+        ).createContent<Moment>()
+    }
+
+    private companion object {
+        const val HTTP_NO_CONTENT = 204
     }
 }

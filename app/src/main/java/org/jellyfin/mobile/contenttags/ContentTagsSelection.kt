@@ -21,3 +21,26 @@ fun formatPosition(positionMs: Long): String = positionMs.milliseconds.toCompone
         String.format(Locale.US, "%02d:%02d", minutes, seconds)
     }
 }
+
+/** Same value as the plugin's SameMomentWindowTicks: tagging this close to a moment reuses it. */
+const val SAME_MOMENT_WINDOW_TICKS = 5_000_000L
+
+data class SheetButtons(val clear: Boolean, val update: Boolean, val create: Boolean)
+
+/**
+ * Which of Clear / Update / New are enabled. [hasInput]: any chip checked or text typed;
+ * [tags]: what would be sent. Update needs a current moment; New is off within the same-moment
+ * window, where the server would merge anyway.
+ */
+fun sheetButtons(
+    hasInput: Boolean,
+    tags: List<String>,
+    current: Moment?,
+    positionTicks: Long,
+    busy: Boolean,
+): SheetButtons {
+    val ready = tags.isNotEmpty() && !busy
+    val atCurrent = current != null &&
+        kotlin.math.abs(current.positionTicks - positionTicks) <= SAME_MOMENT_WINDOW_TICKS
+    return SheetButtons(clear = hasInput, update = ready && current != null, create = ready && !atCurrent)
+}
